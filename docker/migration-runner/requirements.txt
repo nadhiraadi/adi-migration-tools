@@ -1,4 +1,4 @@
-mcp[cli]>=1.0
+mcp[cli]>=1.0,<2
 snowflake-connector-python>=3.7
 psycopg2-binary>=2.9
 clickhouse-connect>=0.7
@@ -11,3 +11,4 @@ google-cloud-storage>=2.16
 db-dtypes>=1.2
 pymongo>=4.6
 databricks-sql-connector>=4.0
+oracledb>=2.0

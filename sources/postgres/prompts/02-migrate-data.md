@@ -54,6 +54,11 @@ That's it. **No polling loop.** The dashboard handles the rest.
 
 ## Rules
 
+- **Credentials come from the environment — never ask for them.** Always
+  use `source=PostgresSource.from_env()` and `target=ClickHouseTarget.from_env()`.
+  Never read your own env vars (`PG_*`, `DB_*`, …), never open a
+  manual driver connection, and never ask the user for hosts or passwords.
+
 - Always pass `target_database=` to `Migrator(...)` and use bare names
   in `target_table`. Qualified `db.table` names raise `ValueError` at
   registration.

@@ -32,7 +32,7 @@ variable "location" {
 variable "dataset_name" {
   description = "BigQuery dataset to create. Must be a valid BigQuery dataset name."
   type        = string
-  default     = "migration_demo"
+  default     = "tpch"
 }
 
 variable "create_staging_bucket" {

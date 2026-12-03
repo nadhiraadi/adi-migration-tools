@@ -19,7 +19,7 @@ export function Sparkline({
   data,
   height = 32,
   width = 200,
-  color = "#FAFF69",
+  color = "#5e72e4",
   fillOpacity = 0.16,
 }: Props) {
   const gradientId = useId();

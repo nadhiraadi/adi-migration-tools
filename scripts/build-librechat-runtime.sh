@@ -16,6 +16,7 @@
 #   snowflake-source -> profile "snowflake"
 #   bigquery-source  -> profile "bigquery"
 #   databricks-source -> profile "databricks"
+#   oracle-source    -> profile "oracle"
 # All other MCPs are unconditional.
 
 set -euo pipefail
@@ -81,6 +82,14 @@ if is_active databricks; then
 else
     drop_mcp "databricks-source" "databricks-mcp"
     removed+=("databricks-source")
+fi
+
+# oracle-source: MCP key "oracle-source", host is oracle-mcp
+if is_active oracle; then
+    kept+=("oracle-source")
+else
+    drop_mcp "oracle-source" "oracle-mcp"
+    removed+=("oracle-source")
 fi
 
 echo "Runtime librechat config: $RUNTIME_FILE"

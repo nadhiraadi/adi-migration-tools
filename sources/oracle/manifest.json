@@ -1,0 +1,6 @@
+{
+  "label": "Oracle",
+  "default_database_env": "ORACLE_SCHEMA",
+  "default_database_fallback": "tpch",
+  "agent_name": "Oracle → ClickHouse Cloud"
+}

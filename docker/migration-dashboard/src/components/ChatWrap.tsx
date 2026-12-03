@@ -4,6 +4,8 @@ import { ChatFrame } from "./ChatFrame";
 interface Props {
   iframeRef: RefObject<HTMLIFrameElement>;
   conversationId: string | null;
+  /** Bumped to force a fresh /c/new load (agent switch on a new chat). */
+  chatNonce: number;
   /** Title shown in the chat header pill (e.g. "Snowflake → ClickHouse Cloud"). */
   title?: string;
 }
@@ -13,7 +15,7 @@ interface Props {
  * `.chat-wrap` shell. Header has a conversation chip + small action
  * buttons (currently decorative — wiring them is a Phase 6+ task).
  */
-export function ChatWrap({ iframeRef, conversationId, title }: Props) {
+export function ChatWrap({ iframeRef, conversationId, chatNonce, title }: Props) {
   return (
     <div className="chat-wrap">
       <div className="chat-head">
@@ -60,6 +62,7 @@ export function ChatWrap({ iframeRef, conversationId, title }: Props) {
         <ChatFrame
           iframeRef={iframeRef}
           conversationId={conversationId}
+          chatNonce={chatNonce}
         />
       </div>
     </div>

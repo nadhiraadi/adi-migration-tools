@@ -84,13 +84,13 @@ export function LiveRun({
           <span className="chrome-status-pill" data-tone="idle">
             <span className="dot" /> Idle
           </span>
-          <span className="runid">No active run · ready to start</span>
+          <span className="runid">No migration running</span>
           <CollapseToggle collapsed={collapsed} onClick={onToggleCollapsed} />
         </div>
 
         <div className="hero-head">
           <div className="hero-head-left">
-            <span className="hero-eyebrow">KPI dashboard · no active run</span>
+            <span className="hero-eyebrow">Migration progress</span>
             <RunPicker
               runs={runs}
               selectedId={selectedRunId}
@@ -106,13 +106,12 @@ export function LiveRun({
           <div className="title">
             Ready to migrate.
             <br />
-            <b>Pick a source, fire step 1.</b>
+            <b>Choose a source and run step 1.</b>
           </div>
           <div className="sub">
-            Once a migration is running, this panel turns into the live
-            dashboard — rows per second, ETA, table-by-table progress, and
-            the milestone log. Use the dropdown above to inspect any past
-            run.
+            When a migration starts, this panel shows its progress: rows per
+            second, time remaining, and the status of every table. Earlier
+            runs are in the list above.
           </div>
           {onStartDemo && (
             <button className="btn btn-primary" onClick={onStartDemo}>
@@ -132,8 +131,8 @@ export function LiveRun({
   const startedAtLabel = new Date(run.started_at).toLocaleTimeString();
 
   const runLabel = isCurrent
-    ? "KPI dashboard · live · step 2 — migrate data"
-    : `KPI dashboard · viewing past run · ${startedAtLabel}`;
+    ? "Migration progress"
+    : "Past migration";
 
   return (
     <div className={`hero ${collapsed ? "is-collapsed" : ""}`}>
@@ -176,13 +175,17 @@ export function LiveRun({
             selectedStatus={status}
           />
           <div className="hero-sub" style={{ marginTop: 6 }}>
-            <span>{run.source_type}</span>
-            <span style={{ color: "#3D3D3D" }}>·</span>
-            <span>{run.source_database ?? "?"}</span>
+            <span>
+              {run.source_type}: {run.source_database ?? "?"}
+            </span>
             <span className="arrow">→</span>
             <span>{run.target_database ?? "ClickHouse Cloud"}</span>
-            <span style={{ color: "#3D3D3D" }}>·</span>
-            <span>{isCurrent ? `started ${elapsedLabel}` : `started ${startedAtLabel}`}</span>
+            <span className="hero-sep">|</span>
+            <span>
+              {isCurrent && status === "running"
+                ? `running for ${elapsedLabel.replace(/ ago$/, "")}`
+                : `started at ${startedAtLabel}`}
+            </span>
           </div>
         </div>
         <div className="hero-controls">
@@ -236,8 +239,8 @@ export function LiveRun({
         <div className="run-banner" data-tone="paused">
           <span className="b-mark">‖</span>
           <span>
-            Paused at batch boundary. The library will resume from the next
-            batch — no data lost.
+            Paused between batches. Resuming continues from the next batch,
+            so no data is lost.
           </span>
         </div>
       )}
@@ -257,8 +260,8 @@ export function LiveRun({
           <span className="b-mark">✓</span>
           <span>
             <b>{fmtRows(totals.done)} rows</b> migrated in{" "}
-            {fmtSec(kpis.elapsedSec)} · avg {fmtRowsShort(kpis.cum)} rows/sec.
-            Step 3 (validate &amp; rewrite) is unlocked.
+            {fmtSec(kpis.elapsedSec)}, averaging {fmtRowsShort(kpis.cum)} rows per
+            second. Next: step 3, Validate.
           </span>
         </div>
       )}

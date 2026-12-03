@@ -45,3 +45,7 @@ images/snowflake/Snipaste_2026-05-12_12-51-02.png
 images/snowflake/Snipaste_2026-05-12_12-59-50.png
 
 node_modules
+# Laptop-only port remaps (Apache/Langfuse on this machine); never deploy
+docker-compose.override.yml
+# Review screenshots dropped in the repo root
+/*.png

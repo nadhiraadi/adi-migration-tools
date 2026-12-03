@@ -104,7 +104,7 @@ after data is loaded means a full rewrite); flag
 (don't copy binary state columns straight across); decide whether to
 preserve each projection / skip index on the target. **Confirm the
 target database name** when the agent asks (default suggestion
-`migration_demo`).
+`clickhouse_oss_analytics`).
 
 ### Step 2 — Migrate Data
 

@@ -33,9 +33,8 @@ export function BenchmarkView({ rows, loading, error }: Props) {
       <div className="tr-results-empty">
         <div className="empty-title">No benchmark results yet</div>
         <div className="empty-sub">
-          Click <b>step 4 — benchmark & optimize</b> in the chat. The
-          agent runs <code>Benchmarker(...).benchmark(queries=[...])</code>,
-          results land here live as each query is timed.
+          Run the <b>Benchmark</b> step. Each query appears here as soon as
+          it has been timed on both databases.
         </div>
       </div>
     );
@@ -56,13 +55,13 @@ export function BenchmarkView({ rows, loading, error }: Props) {
     <div className="tr-results">
       <div className="section-head">
         <span className="eyebrow">
-          Query benchmarks · {rows.length} quer{rows.length === 1 ? "y" : "ies"}
+          Timings for {rows.length} quer{rows.length === 1 ? "y" : "ies"}
         </span>
         <span className="meta">
           {avgSpeedup != null
-            ? `avg ${avgSpeedup.toFixed(1)}× faster (engine time)`
+            ? `${avgSpeedup.toFixed(1)}× faster on average`
             : "—"}
-          {loading && " · refreshing…"}
+          {loading && " (refreshing)"}
         </span>
       </div>
       <div className="tr-results-table-wrap">
@@ -145,7 +144,7 @@ export function BenchmarkView({ rows, loading, error }: Props) {
                 <b>{r.name}:</b>{" "}
                 {r.source_error && (
                   <>
-                    source —{" "}
+                    source:{" "}
                     <code style={{ fontFamily: "var(--font-mono)", fontSize: 11 }}>
                       {r.source_error}
                     </code>{" "}
@@ -153,7 +152,7 @@ export function BenchmarkView({ rows, loading, error }: Props) {
                 )}
                 {r.target_error && (
                   <>
-                    target —{" "}
+                    target:{" "}
                     <code style={{ fontFamily: "var(--font-mono)", fontSize: 11 }}>
                       {r.target_error}
                     </code>
@@ -185,7 +184,7 @@ function fmtWallSubline(
     ? `${(wallMs / 1000).toFixed(2)} s`
     : `${wallMs.toFixed(0)} ms`;
   return (
-    <div className="tr-wall-detail" title="time.monotonic() bracket — includes network/TLS RTT">
+    <div className="tr-wall-detail" title="Wall-clock time, including network round trips">
       wall: {wallStr}
     </div>
   );

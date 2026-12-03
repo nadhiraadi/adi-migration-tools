@@ -30,6 +30,7 @@ from .sources import (
     ClickHouseOssSource,
     BigQuerySource,
     DatabricksSource,
+    OracleSource,
 )
 from .sources.base import UnloadResult
 from .targets import ClickHouseTarget
@@ -50,6 +51,7 @@ __all__ = [
     "ClickHouseOssSource",
     "BigQuerySource",
     "DatabricksSource",
+    "OracleSource",
     "ClickHouseTarget",
     "S3Stage",
     "GCSStage",

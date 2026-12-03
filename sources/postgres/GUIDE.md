@@ -104,7 +104,7 @@ TIMESTAMPTZ → `DateTime64(_, 'UTC')`, SERIAL/IDENTITY → smallest
 `UInt*` that fits, nullable columns → `Nullable(T)` *or* non-Nullable
 with an explicit `DEFAULT` plus a step-2 transform that maps `None`
 to the default. **Confirm the target database name** when the agent
-asks (default suggestion `migration_demo`).
+asks (default suggestion `postgres_ecommerce`).
 
 ### Step 2 — Migrate Data
 

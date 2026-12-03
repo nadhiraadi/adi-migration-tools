@@ -5,10 +5,12 @@ import { LiveRun } from "./components/LiveRun";
 import { ChatWrap } from "./components/ChatWrap";
 import { OlapQueriesProvider } from "./context/OlapQueriesContext";
 import { api, type Run } from "./lib/api";
+import { presetNewChatAgent } from "./lib/librechat";
 import { useLiveRun, type DisplayStatus } from "./hooks/useLiveRun";
 import type { SourceMeta } from "./types";
 
 const LAST_CONV_KEY = "mk:lastConversationId";
+const LAST_SOURCE_KEY = "mk:lastSource";
 
 interface CollapseState {
   hero: boolean;
@@ -31,8 +33,16 @@ export function App() {
         if (cancelled) return;
         setSources(list);
         if (list.length > 0) {
-          setSource(list[0].id);
-          setDatabase(list[0].default_database);
+          // Restore the last source and open its conversation the same way
+          // a source switch does, so a reload never shows a stale/deleted
+          // conversation or another source's chat.
+          let saved: string | null = null;
+          try {
+            saved = window.localStorage.getItem(LAST_SOURCE_KEY);
+          } catch {
+            /* storage unavailable */
+          }
+          handleSourceChange((list.find((s) => s.id === saved) ?? list[0]).id, list);
         }
       })
       .catch(() => {
@@ -43,9 +53,14 @@ export function App() {
     };
   }, []);
 
-  const handleSourceChange = (next: string) => {
+  const handleSourceChange = (next: string, list = sources) => {
     setSource(next);
-    const meta = sources?.find((s) => s.id === next);
+    try {
+      window.localStorage.setItem(LAST_SOURCE_KEY, next);
+    } catch {
+      /* storage unavailable */
+    }
+    const meta = list?.find((s) => s.id === next);
     if (meta) setDatabase(meta.default_database);
     // Switching sources means switching agents. Ask the backend for
     // a conversation already bound to the new source's agent (reused
@@ -60,8 +75,12 @@ export function App() {
     (async () => {
       try {
         const r = await api.conversationForSource(next);
-        setSelectedConvId(r.conversation_id);
-        window.localStorage.setItem(LAST_CONV_KEY, r.conversation_id);
+        if (r.conversation_id) {
+          setSelectedConvId(r.conversation_id);
+          window.localStorage.setItem(LAST_CONV_KEY, r.conversation_id);
+        } else {
+          openNewChat(r.agent_id);
+        }
       } catch (e) {
         // If the backend can't bind a conversation (Mongo down, agent
         // missing), fall back to a fresh /c/new — partner picks the
@@ -111,18 +130,41 @@ export function App() {
     return () => window.clearInterval(id);
   }, [selectedConvId]);
 
+  // Fresh chat on the given agent: LibreChat's /c/new (instant, no
+  // spinner) with the agent pre-selected. The nonce forces the iframe to
+  // reload even when it is already on /c/new for another agent.
+  const [chatNonce, setChatNonce] = useState(0);
+  const openNewChat = (agentId: string | null | undefined) => {
+    if (agentId) presetNewChatAgent(agentId);
+    setSelectedConvId(null);
+    window.localStorage.removeItem(LAST_CONV_KEY);
+    setChatNonce((n) => n + 1);
+  };
+
   const handleConversationChange = (next: string | null) => {
-    setSelectedConvId(next);
     if (next === null) {
-      window.localStorage.removeItem(LAST_CONV_KEY);
-    } else {
-      window.localStorage.setItem(LAST_CONV_KEY, next);
+      const agentId = sources?.find((s) => s.id === source)?.agent_id;
+      if (agentId) {
+        openNewChat(agentId);
+      } else {
+        // agent id unknown at page load — ask the backend for it
+        api
+          .conversationForSource(source)
+          .then((r) => openNewChat(r.agent_id))
+          .catch(() => openNewChat(null));
+      }
+      return;
     }
+    setSelectedConvId(next);
+    window.localStorage.setItem(LAST_CONV_KEY, next);
   };
 
   // ─── Runs (list polled every 2 s) ──────────────────────────
   const [runs, setRuns] = useState<Run[]>([]);
   const [selectedRunId, setSelectedRunId] = useState<string | null>(null);
+  // Newest run id seen per source: when step 2 starts a new run, the KPI
+  // panel follows it even if an older run is still selected.
+  const newestSeenRef = useRef<Record<string, string | undefined>>({});
 
   useEffect(() => {
     let cancelled = false;
@@ -130,14 +172,26 @@ export function App() {
       try {
         const list = await api.listRuns();
         if (cancelled) return;
-        setRuns(list);
-        // Auto-select the newest run when nothing is selected yet, or
-        // when the selected run was deleted.
+        // Only the selected source's runs: the KPI panel must not show
+        // an Oracle run while BigQuery is selected. Source ids use `-`,
+        // migrationkit source_type uses `_` (clickhouse-oss / clickhouse_oss).
+        const mine = list.filter(
+          (r) => r.source_type.replace(/_/g, "-") === source,
+        );
+        setRuns(mine);
+        // Auto-select the newest run when nothing is selected yet, when
+        // the selected run was deleted / belongs to another source, or
+        // when a new run has just started for this source.
+        const newest = mine[0]?.run_id;
+        const seen = newestSeenRef.current[source];
+        newestSeenRef.current[source] = newest;
+        const isNewRun = seen !== undefined && newest !== undefined && newest !== seen;
         if (
+          isNewRun ||
           !selectedRunId ||
-          !list.some((r) => r.run_id === selectedRunId)
+          !mine.some((r) => r.run_id === selectedRunId)
         ) {
-          setSelectedRunId(list[0]?.run_id ?? null);
+          setSelectedRunId(newest ?? null);
         }
       } catch {
         /* swallow — the LiveRun hook will show its own error */
@@ -149,7 +203,7 @@ export function App() {
       cancelled = true;
       window.clearInterval(id);
     };
-  }, [selectedRunId]);
+  }, [selectedRunId, source]);
 
   // Chrome status pill follows the displayed run's status.
   const liveForChrome = useLiveRun(selectedRunId);
@@ -179,6 +233,7 @@ export function App() {
             conversationId={selectedConvId}
             onConversationChange={handleConversationChange}
             iframeRef={iframeRef}
+            runStatus={displayedStatus}
             collapsedBlocks={{
               setup: collapsed.setup,
               conversation: collapsed.conversation,
@@ -198,6 +253,7 @@ export function App() {
           <ChatWrap
             iframeRef={iframeRef}
             conversationId={selectedConvId}
+            chatNonce={chatNonce}
             title={sources?.find((s) => s.id === source)?.agent_name}
           />
         </div>

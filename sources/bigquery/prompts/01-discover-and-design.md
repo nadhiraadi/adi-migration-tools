@@ -42,7 +42,7 @@ choose `ORDER BY` keys, partition keys, and projection candidates:
 
 Use the `clickhousectl` MCP to:
 
-1. Create the target database (suggested default `migration_demo`;
+1. Create the target database (suggested default `bigquery_tpch`;
    confirm with the partner first).
 2. Issue `CREATE TABLE` statements for every source table. Follow the
    ClickHouse Cloud best-practice rules attached to **clickhousectl**

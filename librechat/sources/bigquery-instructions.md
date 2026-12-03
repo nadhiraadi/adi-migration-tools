@@ -351,8 +351,11 @@ Translate directly:
 
 BigQuery MVs auto-refresh on inserts to the source table — same trigger
 semantics as ClickHouse MVs. Translate to a ClickHouse Materialized
-View targeting an `AggregatingMergeTree` (GROUP BY / aggregate
-workloads) or `SummingMergeTree` (simple sums).
+View targeting a `SummingMergeTree` with plain numeric columns when the
+aggregates are counts/sums (keeps the table readable in the console —
+see "Keep the Target Table Human-Readable" in the base rules), or an
+`AggregatingMergeTree` plus a finalizing `_v` view for `uniq` / `avg` /
+quantiles.
 
 **Always generate the `CREATE MATERIALIZED VIEW` AND the backfill
 `INSERT` together** — creating the MV without backfilling leaves a gap

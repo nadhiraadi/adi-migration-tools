@@ -22,7 +22,10 @@ USE_GCS = bool(os.environ.get("STAGING_GCS_BUCKET"))
 
 If `USE_GCS` is False, fall back to the direct path for every table
 (with a one-line chat note that the partner hasn't configured GCS
-staging). Don't fail the migration.
+staging). Don't fail the migration, and **don't ask the partner for a
+bucket, prefix, or HMAC keys** — an unset `STAGING_GCS_BUCKET` is a
+deliberate choice (e.g. a BigQuery sandbox project has no Cloud Storage).
+Dispatch the direct-path script straight away.
 
 ## What to write
 
@@ -77,6 +80,11 @@ Chat-side flow:
 **No polling loop after that.** The dashboard streams progress.
 
 ## Rules
+
+- **Credentials come from the environment — never ask for them.** Always
+  use `source=BigQuerySource.from_env()` and `target=ClickHouseTarget.from_env()`.
+  Never read your own env vars (`PG_*`, `DB_*`, …), never open a
+  manual driver connection, and never ask the user for hosts or passwords.
 
 - Always pass `target_database=` to `Migrator(...)` and use bare names
   in `target_table`. Qualified `db.table` raises `ValueError` at

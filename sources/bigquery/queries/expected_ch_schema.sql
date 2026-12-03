@@ -1,4 +1,4 @@
--- Reference ClickHouse Cloud target schema for the BigQuery migration_demo
+-- Reference ClickHouse Cloud target schema for the BigQuery tpch
 -- workload. Used by step 3 validation to cross-check the schema the agent
 -- proposes during step 1.
 --

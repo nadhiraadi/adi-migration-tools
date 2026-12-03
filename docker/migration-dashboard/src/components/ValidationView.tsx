@@ -28,9 +28,8 @@ export function ValidationView({ rows, loading, error }: Props) {
       <div className="tr-results-empty">
         <div className="empty-title">No validation results yet</div>
         <div className="empty-sub">
-          Click <b>step 3 — validate & rewrite</b> in the chat. The agent
-          runs <code>Validator(...).validate()</code>, results land here
-          live as each table is checked.
+          Run <b>step 3, Validate</b>. Each table appears here as soon as
+          its row counts have been compared.
         </div>
       </div>
     );
@@ -44,11 +43,11 @@ export function ValidationView({ rows, loading, error }: Props) {
     <div className="tr-results">
       <div className="section-head">
         <span className="eyebrow">
-          Row-count validation · {rows.length} table{rows.length === 1 ? "" : "s"}
+          Row counts for {rows.length} table{rows.length === 1 ? "" : "s"}
         </span>
         <span className="meta">
-          {matched} matched · {mismatched} mismatched · {errored} errored
-          {loading && " · refreshing…"}
+          {matched} matched, {mismatched} mismatched, {errored} with errors
+          {loading && " (refreshing)"}
         </span>
       </div>
       <div className="tr-results-table-wrap">

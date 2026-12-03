@@ -59,6 +59,7 @@ all on a real ClickHouse Cloud service you control.
 | **Snowflake → ClickHouse Cloud** | TPC-H + Snowflake-specific augmentations (VARIANT, TIMESTAMP_TZ, Stream, Dynamic Table, Clustering Key) | [sources/snowflake/GUIDE.md](sources/snowflake/GUIDE.md) |
 | **BigQuery → ClickHouse Cloud** | TPC-H + BigQuery-specific augmentations (STRUCT, ARRAY<STRUCT>, partitioned + clustered tables, materialized view) | [sources/bigquery/GUIDE.md](sources/bigquery/GUIDE.md) |
 | **Databricks → ClickHouse Cloud** | TPC-H + Databricks-specific augmentations (VARIANT, ARRAY&lt;STRUCT&gt;, MAP, generated column, liquid clustering, deletion vectors, materialized view) | [sources/databricks/GUIDE.md](sources/databricks/GUIDE.md) |
+| **Oracle → ClickHouse Cloud** | Bundled Oracle Free 23ai, TPC-H shaped `tpch` schema + Oracle-specific features (bare NUMBER, DATE with time, TIMESTAMP WITH TIME ZONE, JSON in CLOB, CHAR padding, virtual column, interval partitioning, materialized view). `make up-oracle`, or `make up-demo` for Postgres + BigQuery + Oracle | [sources/oracle/prompts](sources/oracle/prompts) |
 
 ## Prerequisites
 
@@ -128,9 +129,9 @@ operates on. Change them before clicking any step button.
   prompt). No agent toggling needed in LibreChat.
 - **Source database dropdown** — the actual database / dataset /
   schema name on the source. For bundled workloads: `ecommerce`
-  (Postgres) or `analytics` (ClickHouse OSS) or `migration_demo`
-  (Snowflake / BigQuery / Databricks, e.g. `migration_demo.tpch` for
-  Databricks' `catalog.schema` pair). For TPC-H loaded via `make
+  (Postgres) or `analytics` (ClickHouse OSS) or `tpch` (BigQuery,
+  Oracle) or `migration_demo` (Snowflake / Databricks, e.g.
+  `migration_demo.tpch` for Databricks' `catalog.schema` pair). For TPC-H loaded via `make
   tpch-load-*`: `tpch`.
 - **Edit · N OLAP button** — opens an editor for the analytical
   queries that drive step 1's `ORDER BY` design, step 4's query

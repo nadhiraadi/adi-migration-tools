@@ -10,6 +10,7 @@
 import type { LiveRunState, DisplayStatus } from "../hooks/useLiveRun";
 import type { TablePhase, TableStatus } from "../lib/api";
 import { Sparkline } from "./Sparkline";
+import { Icon, ICONS } from "./Icon";
 import { fmtSec, fmtRowsShort, fmtRows, fmtPct } from "../lib/fmt";
 
 interface Props {
@@ -18,11 +19,11 @@ interface Props {
 }
 
 const SPARK_COLORS: Record<DisplayStatus, string> = {
-  running: "#FAFF69",
-  paused: "#FFB020",
-  failed: "#E5484D",
-  done: "#00C389",
-  idle: "#8A8A8A",
+  running: "#5e72e4",
+  paused: "#fb6340",
+  failed: "#f5365c",
+  done: "#2dce89",
+  idle: "#8392ab",
 };
 
 export function MigrationView({ live, startedAtLabel }: Props) {
@@ -43,6 +44,7 @@ export function MigrationView({ live, startedAtLabel }: Props) {
           direct-path tables, 'bytes' for s3-staged tables in flight). */}
       <div className="kpi-row">
         <div className="kpi spark">
+          <span className="kpi-icon" data-tone="primary"><Icon d={ICONS.bolt} size={18} /></span>
           <span className="kpi-label">
             {activeMode === "bytes" ? "MB / sec" : "Rows / sec"}
           </span>
@@ -58,8 +60,8 @@ export function MigrationView({ live, startedAtLabel }: Props) {
           </div>
           <div className="kpi-sub">
             {activeMode === "bytes"
-              ? `avg ${fmtMBShort(kpis.cum)} MB/s · last 60s`
-              : `avg ${fmtRowsShort(kpis.cum)} r/s · last 60s`}
+              ? `${fmtMBShort(kpis.cum)} MB/s on average`
+              : `${fmtRowsShort(kpis.cum)} rows/s on average`}
           </div>
           <div className="spark-wrap">
             <Sparkline data={series} color={SPARK_COLORS[status]} />
@@ -67,6 +69,7 @@ export function MigrationView({ live, startedAtLabel }: Props) {
         </div>
 
         <div className="kpi">
+          <span className="kpi-icon" data-tone="info"><Icon d={ICONS.clock} size={18} /></span>
           <span className="kpi-label">ETA</span>
           <div className="kpi-value">
             {status === "done"
@@ -91,12 +94,14 @@ export function MigrationView({ live, startedAtLabel }: Props) {
         </div>
 
         <div className="kpi">
+          <span className="kpi-icon" data-tone="warning"><Icon d={ICONS.history} size={18} /></span>
           <span className="kpi-label">Elapsed</span>
           <div className="kpi-value">{fmtSec(kpis.elapsedSec)}</div>
           <div className="kpi-sub">started {startedAtLabel}</div>
         </div>
 
         <div className="kpi">
+          <span className="kpi-icon" data-tone="success"><Icon d={ICONS.table} size={18} /></span>
           <span className="kpi-label">Tables</span>
           <div className="kpi-value">
             {kpis.tablesDone}
@@ -122,8 +127,8 @@ export function MigrationView({ live, startedAtLabel }: Props) {
           <span>Overall progress</span>
           <span>
             <span className="total">{fmtRows(totals.done)}</span>{" "}
-            <span style={{ color: "#5A5A5A" }}>/</span> {fmtRows(totals.total)} rows ·{" "}
-            <span className="total">{fmtPct(kpis.pct)}</span>
+            of {fmtRows(totals.total)} rows (
+            <span className="total">{fmtPct(kpis.pct)}</span>)
           </span>
         </div>
         <div className="overall-bar">
@@ -138,9 +143,9 @@ export function MigrationView({ live, startedAtLabel }: Props) {
       {/* Tables list */}
       <div className="tables-section">
         <div className="section-head">
-          <span className="eyebrow">Tables · {tables.length}</span>
+          <span className="eyebrow">Tables ({tables.length})</span>
           <span className="meta">
-            {kpis.tablesDone} done · {kpis.activeTables} running ·{" "}
+            {kpis.tablesDone} done, {kpis.activeTables} running,{" "}
             {Math.max(
               0,
               tables.length -
@@ -183,7 +188,7 @@ export function MigrationView({ live, startedAtLabel }: Props) {
                   {isStaged && stagedBytesPct !== null && currentBytesProgress ? (
                     <>
                       {fmtBytesShort(currentBytesProgress.bytes_done)}{" "}
-                      <span style={{ color: "#3D3D3D" }}>/</span>{" "}
+                      <span className="tr-sep">/</span>{" "}
                       <span className="done-mark">
                         {fmtBytesShort(currentBytesProgress.total_bytes)}
                       </span>
@@ -191,7 +196,7 @@ export function MigrationView({ live, startedAtLabel }: Props) {
                   ) : (
                     <>
                       {fmtRowsShort(t.rows_done)}{" "}
-                      <span style={{ color: "#3D3D3D" }}>/</span>{" "}
+                      <span className="tr-sep">/</span>{" "}
                       <span className="done-mark">{fmtRowsShort(t.total)}</span>
                     </>
                   )}
@@ -212,8 +217,8 @@ export function MigrationView({ live, startedAtLabel }: Props) {
       {/* Milestones (filtered events) */}
       <div className="milestones">
         <div className="section-head">
-          <span className="eyebrow">Milestones · table transitions only</span>
-          <span className="meta">filtered · {milestones.length} events</span>
+          <span className="eyebrow">Activity</span>
+          <span className="meta">{milestones.length} events</span>
         </div>
         <div className="milestones-list">
           {milestones.map((m) => (

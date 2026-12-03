@@ -1,6 +1,6 @@
 # Attach mode (recommended) — point at an existing GCP sandbox project.
 existing_project_id   = "my-gcp-sandbox"
-dataset_name          = "migration_demo"
+dataset_name          = "tpch"
 location              = "US"
 create_staging_bucket = false
 

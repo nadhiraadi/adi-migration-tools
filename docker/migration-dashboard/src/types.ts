@@ -32,11 +32,13 @@ export type StepId =
   | "validate"
   | "rewrite-queries"
   | "benchmark"
-  | "optimize";
+  | "optimize"
+  | "convert-procedures";
 
 export interface StepMeta {
   id: StepId;
-  number: 1 | 2 | 3 | 4 | 5 | 6;
+  /** Shown only when the source ships a prompt for it. */
+  optional?: boolean;
   title: string;
   short: string;
 }
@@ -44,38 +46,38 @@ export interface StepMeta {
 export const STEPS: StepMeta[] = [
   {
     id: "discover-and-design",
-    number: 1,
     title: "Discover & Design Schema",
-    short: "Inspect source · propose ClickHouse target · run DDL",
+    short: "Read the source schema and create the ClickHouse tables",
   },
   {
     id: "migrate-data",
-    number: 2,
     title: "Migrate Data",
-    short: "Generate migrationkit script · stream progress to dashboard",
+    short: "Copy the data and follow the progress below",
   },
   {
     id: "validate",
-    number: 3,
     title: "Validate",
-    short: "Row-count parity · source vs target",
+    short: "Compare row counts in source and target",
+  },
+  {
+    id: "convert-procedures",
+    title: "Convert Procedures",
+    short: "Turn stored procedures into ClickHouse pipelines",
+    optional: true,
   },
   {
     id: "rewrite-queries",
-    number: 4,
     title: "Rewrite Queries",
-    short: "Translate OLAP queries to ClickHouse SQL · in chat",
+    short: "Translate the analytical queries to ClickHouse SQL",
   },
   {
     id: "benchmark",
-    number: 5,
     title: "Benchmark",
-    short: "Time source vs target · per-query timings",
+    short: "Time each query on both databases",
   },
   {
     id: "optimize",
-    number: 6,
     title: "Optimize",
-    short: "Add projections / MVs · re-benchmark",
+    short: "Tune slow queries and wrap up with a summary",
   },
 ];

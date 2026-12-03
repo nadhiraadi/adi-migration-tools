@@ -61,7 +61,7 @@ export function RunPicker({ runs, selectedId, onSelect, selectedStatus }: Props)
           <div className="run-picker-backdrop" onClick={() => setOpen(false)} />
           <div className="run-picker-menu" role="listbox">
             <div className="run-picker-menu-head">
-              <span>Run history · {runs.length}</span>
+              <span>Past runs ({runs.length})</span>
               <span className="meta">polls every 2s</span>
             </div>
             {runs.map((r, i) => {

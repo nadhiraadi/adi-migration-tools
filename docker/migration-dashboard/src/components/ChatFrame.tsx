@@ -9,6 +9,9 @@ interface Props {
    *  stored `agent_id` — App.tsx resolves a conversation per source
    *  via POST /api/sources/{src}/conversation before setting this. */
   conversationId: string | null;
+  /** Changes when the dashboard opens a new chat; part of the iframe key
+   *  so /c/new reloads and picks up the newly pre-selected agent. */
+  chatNonce: number;
 }
 
 /**
@@ -24,7 +27,7 @@ interface Props {
  *      agent for the selected source, create the conversation, point
  *      the iframe at it, fire step-button prompts via REST.
  */
-export function ChatFrame({ iframeRef, conversationId }: Props) {
+export function ChatFrame({ iframeRef, conversationId, chatNonce }: Props) {
   const [phase, setPhase] = useState<"booting" | "ready" | "error">("booting");
   const [error, setError] = useState<string | null>(null);
 
@@ -74,6 +77,24 @@ export function ChatFrame({ iframeRef, conversationId }: Props) {
       }
     };
   }, []);
+
+  // Which page the iframe shows. Only navigate when the target differs
+  // from where the iframe already is: after the first message LibreChat
+  // moves itself from /c/new to /c/<id>, App.tsx then reports that id,
+  // and reloading here would interrupt the agent mid-reply.
+  const target = `/c/${conversationId ?? "new"}`;
+  const [frame, setFrame] = useState({ src: target, key: `${target}#${chatNonce}` });
+  useEffect(() => {
+    let current: string | null = null;
+    try {
+      current = iframeRef.current?.contentWindow?.location.pathname ?? null;
+    } catch {
+      /* cross-origin or not loaded yet — navigate */
+    }
+    const key = `${target}#${chatNonce}`;
+    if (current === target && conversationId !== null) return;
+    setFrame((f) => (f.key === key ? f : { src: target, key }));
+  }, [target, chatNonce, conversationId, iframeRef]);
 
   // After every iframe (re)load, inject CSS + structurally hide all
   // siblings of the chat column. LibreChat renders client-side so we
@@ -145,8 +166,6 @@ export function ChatFrame({ iframeRef, conversationId }: Props) {
   // active Source via the backend before passing it here, so loading
   // /c/<id> presents the right agent (LibreChat reads the stored
   // agent_id from the conversation document).
-  const src = `/c/${conversationId ?? "new"}`;
-
   return (
     // `key={src}` is intentional: when the partner switches sources
     // we want React to UNMOUNT the previous iframe DOM element (not
@@ -157,9 +176,9 @@ export function ChatFrame({ iframeRef, conversationId }: Props) {
     // the iframe and no unnecessary reload happens (e.g., when
     // App.tsx's polling re-confirms the same conversationId).
     <iframe
-      key={src}
+      key={frame.key}
       ref={iframeRef}
-      src={src}
+      src={frame.src}
       title="LibreChat"
       onLoad={handleLoad}
       className="chat-iframe"
@@ -204,6 +223,17 @@ function injectHideSidebarCss(doc: Document) {
     /* Sidebar toggle buttons */
     [data-testid="close-sidebar-button"],
     [data-testid="open-sidebar-button"] { display: none !important; }
+
+    /* "Add multi-conversation" (+) opens a second agent pane that isn't
+       bound to the dashboard's source; new chats come from the
+       dashboard's Conversation picker instead. */
+    [data-testid="add-multi-convo-button"] { display: none !important; }
+
+    /* The chat pane is narrow: keep Markdown headings in messages (e.g.
+       the step prompts' "# Step 1 — …") at a readable size. */
+    .markdown.message-content h1 { font-size: 1.2rem !important; line-height: 1.35 !important; }
+    .markdown.message-content h2 { font-size: 1.05rem !important; line-height: 1.4 !important; }
+    .markdown.message-content h3 { font-size: 0.95rem !important; }
   `;
   doc.head.appendChild(style);
 }

@@ -8,7 +8,7 @@ connections to your BigQuery dataset, your ClickHouse Cloud target, an
 in-chat Python runtime, and the `migrationkit` Python library that
 handles data movement.
 
-**Demo workload:** `${BIGQUERY_PROJECT}.migration_demo` — TPC-H sample
+**Demo workload:** `${BIGQUERY_PROJECT}.tpch` — TPC-H sample
 tables (SF1, ~6M rows across 8 tables) loaded via the shared
 [`workloads/tpch/`](../../workloads/tpch/) component, augmented with
 BigQuery-native features:
@@ -31,7 +31,7 @@ don't need to paste them by hand.
 
 ## Phase 0 — BigQuery Setup (~10 min)
 
-Pick one path. Both end with the same `migration_demo` dataset sitting
+Pick one path. Both end with the same `tpch` dataset sitting
 in your BigQuery project, with the TPC-H workload + augmentations
 already applied.
 
@@ -152,7 +152,7 @@ In the **SETUP** card at the top:
 
 - **Source**: pick `BigQuery`. The chat panel auto-switches to the
   `BigQuery → ClickHouse Cloud` agent.
-- **Source database**: pick `migration_demo` (or whatever dataset you
+- **Source database**: pick `tpch` (or whatever dataset you
   populated in Phase 0).
 - **Queries**: open **Edit · N OLAP** and confirm the OLAP queries are
   loaded (steps 4 and 5 use them for rewrite + benchmark).
@@ -184,7 +184,7 @@ ClickHouse target schema, and runs the DDL via `clickhousectl`.
 for the `STRUCT` column, `Array(Tuple(...))` for the
 `ARRAY<STRUCT<...>>` column, BigQuery `PARTITION BY DATE_TRUNC(...)` →
 ClickHouse `PARTITION BY toYYYYMM(...)`. **Confirm the target database
-name** when the agent asks (default suggestion `migration_demo`).
+name** when the agent asks (default suggestion `bigquery_tpch`).
 
 ### Step 2 — Migrate Data
 

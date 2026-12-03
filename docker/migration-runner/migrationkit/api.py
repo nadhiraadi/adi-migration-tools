@@ -368,6 +368,9 @@ def list_source_databases(src: str, refresh: bool = False) -> list[str]:
         elif src == "databricks":
             from .sources.databricks import DatabricksSource
             dbs = DatabricksSource.list_databases_from_env()
+        elif src == "oracle":
+            from .sources.oracle import OracleSource
+            dbs = OracleSource.list_databases_from_env()
         else:
             raise HTTPException(
                 status_code=404,
@@ -392,21 +395,16 @@ def list_source_databases(src: str, refresh: bool = False) -> list[str]:
 
 @app.post("/api/sources/{src}/conversation")
 def sources_conversation(src: str) -> dict:
-    """Resolve a LibreChat conversation pre-bound to the source's agent.
+    """Resolve the conversation the chat pane should open for `src`.
 
-    Reuses the playground user's most recent (non-archived) conversation
-    for that agent if one exists; otherwise inserts a fresh conversation
-    document in MongoDB and returns the new `conversationId`. The
-    dashboard's `handleSourceChange` calls this so the chat iframe
-    lands on `/c/<conversationId>` — LibreChat reads the persisted
-    `agent_id` from the conversation and pre-selects the right agent.
+    Returns the playground user's most recent non-archived conversation
+    for the source's agent **that has at least one message**, or
+    `conversation_id: null` when there is none. On null the dashboard opens
+    LibreChat's `/c/new` with the agent pre-selected (it writes LibreChat's
+    `agent_id__0` / `lastConversationSetup_0` localStorage keys first).
 
-    URL params (`?endpoint=agents&agent_id=...`) on `/c/new` are NOT
-    honored by LibreChat v0.8.5 — only `redirect_uri` is read. The
-    conversation-document path is the reliable mechanism."""
-    import uuid as _uuid
-    from datetime import datetime as _datetime
-
+    Empty pre-created conversations are no longer used: LibreChat v0.8.5
+    shows an endless loading spinner on a conversation with no messages."""
     if "/" in src or ".." in src:
         raise HTTPException(status_code=400, detail="invalid source name")
     src_dir = SOURCES_DIR / src
@@ -439,43 +437,19 @@ def sources_conversation(src: str) -> dict:
             "not have run)",
         )
 
-    # Reuse the most-recent non-archived conversation for this agent so
-    # flipping sources doesn't spam the partner's chat history.
-    latest = db.conversations.find_one(
+    # Reuse the most recent non-archived conversation for this agent that
+    # actually has messages, so flipping sources returns to the work.
+    for conv in db.conversations.find(
         {"user": user_id, "agent_id": agent_id, "isArchived": False},
         sort=[("updatedAt", -1)],
-    )
-    if latest and latest.get("conversationId"):
-        return {
-            "conversation_id": latest["conversationId"],
-            "agent_id": agent_id,
-            "reused": True,
-        }
+        projection={"conversationId": 1},
+        limit=20,
+    ):
+        cid = conv.get("conversationId")
+        if cid and db.messages.find_one({"conversationId": cid}, {"_id": 1}):
+            return {"conversation_id": cid, "agent_id": agent_id, "reused": True}
 
-    # Otherwise create a fresh empty conversation pre-bound to the agent.
-    # LibreChat loads it cleanly even with no messages — the chat input
-    # is ready and the partner can type immediately, with the right
-    # agent already in the header.
-    conv_id = str(_uuid.uuid4())
-    now = _datetime.utcnow()
-    db.conversations.insert_one({
-        "user": user_id,
-        "conversationId": conv_id,
-        "agent_id": agent_id,
-        "endpoint": "agents",
-        "title": meta.get("agent_name") or f"{meta.get('label')} migration",
-        "isArchived": False,
-        "tags": [],
-        "files": [],
-        "createdAt": now,
-        "updatedAt": now,
-        "__v": 0,
-    })
-    return {
-        "conversation_id": conv_id,
-        "agent_id": agent_id,
-        "reused": False,
-    }
+    return {"conversation_id": None, "agent_id": agent_id, "reused": False}
 
 
 @app.get("/api/sources/{src}/default-queries", response_class=PlainTextResponse)
@@ -506,6 +480,8 @@ _STEP_FILES = {
     "rewrite-queries":     "04-rewrite-queries.md",
     "benchmark":           "05-benchmark.md",
     "optimize":            "06-optimize.md",
+    # Optional step 7: only sources that ship this prompt show the tile.
+    "convert-procedures":  "03b-convert-procedures.md",
 }
 
 

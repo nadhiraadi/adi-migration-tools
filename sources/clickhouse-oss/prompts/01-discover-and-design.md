@@ -43,7 +43,7 @@ re-key on the target.
 
 Use the `clickhousectl` MCP to:
 
-1. Create the target database (suggested default `migration_demo`;
+1. Create the target database (suggested default `clickhouse_oss_analytics`;
    confirm with the partner first).
 2. Issue `CREATE TABLE` statements. Default behaviour: **carry the
    source schema over verbatim** unless one of the OSS-specific

@@ -1,4 +1,4 @@
-.PHONY: setup up up-snowflake up-bigquery up-databricks down reset reset-agent health logs pull diagram snowflake-setup snowflake-provision bigquery-provision databricks-setup databricks-provision databricks-provision-workspace tpch-data tpch-load-bigquery tpch-load-postgres tpch-load-clickhouse-oss migration-status
+.PHONY: setup up up-snowflake up-bigquery up-databricks up-oracle up-demo down reset reset-agent health logs pull diagram snowflake-setup snowflake-provision bigquery-provision databricks-setup databricks-provision databricks-provision-workspace tpch-data tpch-load-bigquery tpch-load-postgres tpch-load-clickhouse-oss migration-status
 
 setup:
 	@echo "Setting up MigrationRoom..."
@@ -105,6 +105,27 @@ up-databricks:
 	@echo "If databricks-mcp shows unhealthy, check: docker compose logs databricks-mcp"
 	@echo "(DATABRICKS_HOST / DATABRICKS_HTTP_PATH / DATABRICKS_TOKEN in .env must be set.)"
 
+# Oracle Free runs locally (no credentials needed); up-demo adds BigQuery
+# for the Postgres + BigQuery + Oracle demo. Override the set with
+# `make up-demo DEMO_PROFILES=oracle`.
+DEMO_PROFILES ?= bigquery,oracle
+
+up-oracle:
+	@$(MAKE) --no-print-directory up-demo DEMO_PROFILES=oracle
+
+up-demo: export COMPOSE_PROFILES := $(DEMO_PROFILES)
+up-demo:
+	@echo "Regenerating librechat.runtime.yaml for active profiles: $(DEMO_PROFILES)"
+	@bash scripts/build-librechat-runtime.sh
+	docker compose pull --ignore-buildable
+	docker compose build
+	docker compose up -d
+	@echo ""
+	@docker compose ps --format "table {{.Name}}\t{{.Status}}\t{{.Ports}}"
+	@echo ""
+	@echo "First run: Oracle seeds the TPCH schema (~3 min). Watch: docker compose logs oracle -f"
+	@echo "Dashboard: https://localhost/dashboard/"
+
 databricks-setup:
 	@echo "Installing setup dependencies (databricks-sql-connector)…"
 	@python3 -m pip install --quiet -r sources/databricks/scripts/requirements.txt
@@ -185,7 +206,7 @@ tpch-load-clickhouse-oss: tpch-data
 	  python3 workloads/tpch/clickhouse-oss/load.py
 
 down:
-	docker compose --profile snowflake --profile bigquery --profile databricks down
+	docker compose --profile snowflake --profile bigquery --profile databricks --profile oracle down
 
 reset:
 	@bash scripts/reset.sh

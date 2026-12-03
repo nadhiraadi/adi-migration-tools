@@ -52,8 +52,8 @@ export function OlapQueriesDialog({ open, onClose }: Props) {
           <div>
             <h2>Analytical Queries</h2>
             <p>
-              Drives steps 1, 3, and 4. Edits stay in this session only —
-              refresh resets to your source's defaults. Drop a{" "}
+              Used by the design, rewrite and benchmark steps. Changes last until you reload the
+              page, which restores the source's defaults. Drop a{" "}
               <code style={{ fontFamily: "var(--font-mono)" }}>.sql</code>{" "}
               file to replace the contents.
             </p>

@@ -104,3 +104,22 @@ export async function fetchWithAuth(
   }
   return r;
 }
+
+/**
+ * Make LibreChat's next `/c/new` start with `agentId` selected. LibreChat
+ * v0.8.5 ignores URL params there but restores the agent from these two
+ * localStorage keys (same origin as the dashboard). Without this, a new
+ * chat silently reuses the LAST agent used — e.g. the Oracle agent would
+ * receive BigQuery's step prompts.
+ */
+export function presetNewChatAgent(agentId: string): void {
+  try {
+    localStorage.setItem("agent_id__0", agentId);
+    localStorage.setItem(
+      "lastConversationSetup_0",
+      JSON.stringify({ conversationId: "new", endpoint: "agents", agent_id: agentId }),
+    );
+  } catch {
+    /* storage unavailable — LibreChat falls back to its last agent */
+  }
+}

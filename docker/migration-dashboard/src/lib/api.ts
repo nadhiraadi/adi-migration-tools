@@ -141,7 +141,8 @@ export const api = {
    *  `conversation_id` is used as the iframe `/c/<id>` URL so the
    *  agent shows up pre-selected. */
   async conversationForSource(src: string): Promise<{
-    conversation_id: string;
+    /** null → no conversation with messages yet; open /c/new instead. */
+    conversation_id: string | null;
     agent_id: string;
     reused: boolean;
   }> {
@@ -167,6 +168,15 @@ export const api = {
 
   /** Fetch the user's conversations from LibreChat. Requires the demo
    *  Bearer token; tokens are managed by lib/librechat.ts. */
+  /** Conversations whose agent is still generating a reply. LibreChat keys
+   *  its generation jobs by conversation id. */
+  async activeChatIds(): Promise<string[]> {
+    const r = await fetchWithAuth("/api/agents/chat/active");
+    if (!r.ok) return [];
+    const body = (await r.json().catch(() => null)) as { activeJobIds?: string[] } | null;
+    return body?.activeJobIds ?? [];
+  },
+
   async listConversations(pageSize = 25): Promise<Conversation[]> {
     const r = await fetchWithAuth(`/api/convos?pageNumber=1&pageSize=${pageSize}`);
     if (!r.ok) {

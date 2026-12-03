@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Delete the five pre-built migration agents from MongoDB and re-run
+# Delete the pre-built migration agents from MongoDB and re-run
 # librechat-init to recreate them. Use after changing AGENT_PROVIDER /
 # AGENT_MODEL (or any AGENT_PROVIDER_<SOURCE>) in .env, since the init
 # container's idempotency check skips agents that already match.
@@ -13,6 +13,7 @@ AGENTS=(
     "BigQuery → ClickHouse Cloud"
     "ClickHouse OSS → ClickHouse Cloud"
     "Databricks → ClickHouse Cloud"
+    "Oracle → ClickHouse Cloud"
 )
 
 echo "This will delete these agents from MongoDB:"
@@ -29,7 +30,8 @@ docker compose exec -T mongodb mongosh "mongodb://mongodb:27017/LibreChat" --qui
             "Snowflake → ClickHouse Cloud",
             "BigQuery → ClickHouse Cloud",
             "ClickHouse OSS → ClickHouse Cloud",
-            "Databricks → ClickHouse Cloud"
+            "Databricks → ClickHouse Cloud",
+            "Oracle → ClickHouse Cloud"
         ]}
     })
 '
@@ -51,6 +53,9 @@ if [ -z "${COMPOSE_PROFILES:-}" ]; then
     fi
     if grep -q '^databricks-mcp$' <<<"$running"; then
         detected="${detected:+$detected,}databricks"
+    fi
+    if grep -q '^oracle-mcp$' <<<"$running"; then
+        detected="${detected:+$detected,}oracle"
     fi
     export COMPOSE_PROFILES="$detected"
     echo "Detected active profiles: ${COMPOSE_PROFILES:-<none>}"

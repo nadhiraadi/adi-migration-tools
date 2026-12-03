@@ -40,5 +40,7 @@ export const ICONS = {
   bolt: "M13 2L3 14h8l-1 8 10-12h-8l1-8z",
   history: "M3 3v5h5|M3.05 13a9 9 0 102.62-7.36L3 8|M12 7v5l4 2",
   chevron: "M6 9l6 6 6-6",
+  clock: "M12 3a9 9 0 100 18 9 9 0 000-18z|M12 7v5l3 2",
+  table: "M3 5h18v14H3z|M3 10h18|M9 10v9",
   edit: "M12 20h9|M16.5 3.5a2.121 2.121 0 013 3L7 19l-4 1 1-4z",
 };

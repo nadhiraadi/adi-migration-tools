@@ -3,7 +3,7 @@
 You've now seen the full source schema and the analytical workload.
 Design an optimised ClickHouse schema for a fresh target database
 (propose a name and confirm with the partner in chat; suggested
-default `migration_demo`).
+default `postgres_ecommerce`).
 
 For each source table, make and explain your choices:
 

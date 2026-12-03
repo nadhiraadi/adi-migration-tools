@@ -68,6 +68,23 @@ Every DDL statement you generate must be safe to re-run without error:
 Never generate bare `CREATE` statements. Partners re-run scripts to recover from
 partial failures — idempotent DDL ensures that is always safe.
 
+`IF NOT EXISTS` also means a **different** table with the same name is silently
+kept. So, in every migration:
+
+1. **Use a target database of its own.** Before the first `CREATE`, run
+   `SELECT name FROM system.tables WHERE database = '<db>'`. If it already
+   holds tables that this conversation did not create (another source, an
+   earlier run), stop and ask the partner: pick another name, or have them
+   drop it. Never mix two sources in one database.
+2. **Create objects one at a time, in dependency order:** database → tables →
+   materialized-view target tables → materialized views → views. Never send
+   these as parallel tool calls; wait for each result. A view created before
+   its source table fails.
+3. **Verify before finishing the design step:** list `system.tables` for the
+   database and compare with your plan — every table and view exists, and each
+   table's columns (`system.columns`) match what you designed. Fix anything
+   missing before reporting success.
+
 ---
 
 ## Migration Order — Dimension Tables Before Facts
@@ -85,6 +102,29 @@ Within each group, start with the smallest table (by row count) to validate
 the pipeline end-to-end before committing to the largest. Use the inventory
 you built in the discovery step to pick the order — don't assume any
 particular table names.
+
+---
+
+## Data Movement — Only Through `migrationkit`, Script Runs Top-Level
+
+The dashboard's live progress, Validation and Benchmark tabs read ONLY the state that
+`migrationkit` writes. Anything else is invisible to the partner.
+
+**Rules:**
+
+- Move data **only** with `migrationkit.Migrator` (`add_table` / `add_table_via_s3` /
+  `add_table_via_gcs`, then `m.run()`). **Never** hand-write copy loops with
+  `google.cloud.bigquery`, `psycopg2`, `oracledb`, `clickhouse_connect`, etc. — not as a
+  "faster path", not as a fallback, not to work around missing staging. If no object
+  storage is configured, `add_table` (direct) is the fallback.
+- Call `m.run()` at the **top level** of the script. Do **not** wrap it in
+  `if __name__ == "__main__":`.
+- Dispatch the **full script text** as the `code` argument of `run_python_background`.
+  Do **not** launch a saved file with `runpy.run_path(...)`, `exec(open(...))` or
+  `import` — those run under a different `__name__` and can silently skip the migration
+  while the run stays "running" forever on the dashboard.
+- If a run fails, fix the `migrationkit` script and dispatch it again with a new
+  `run_id`; truncate partially-loaded target tables first.
 
 ---
 
@@ -110,6 +150,27 @@ SELECT ... FROM db.source_table WHERE ...;
 
 The SELECT expression in the backfill must be identical to the SELECT in the MV definition.
 Always present both statements together — never create a MV without the accompanying backfill.
+
+## Materialized Views — Keep the Target Table Human-Readable
+
+Partners open the MV target table in the ClickHouse Cloud console. `AggregateFunction(...)`
+columns (`countState()` / `sumState()`) are stored as binary states and show up there as
+garbage characters — it looks like data corruption on screen.
+
+**Rule:** when every aggregate is a count or a sum (the common case for migrated rollups),
+use `SummingMergeTree` with **plain numeric columns** — `count()` and `sum(x)` in the MV
+SELECT, column types `UInt64` / `Decimal(P,S)` — or `SimpleAggregateFunction(sum, T)`
+columns on `AggregatingMergeTree`. Values are then readable directly; queries still
+re-aggregate with `sum()` + `GROUP BY` because merges are eventual.
+
+Use `AggregateFunction` + `-State` only for non-summable aggregates (`uniq`, `avg`,
+quantiles). In that case ALSO create a finalizing view next to it and tell the partner
+to browse that one:
+
+```sql
+CREATE VIEW db.<target>_v AS
+SELECT <keys>, uniqMerge(u) AS u, avgMerge(a) AS a FROM db.<target> GROUP BY <keys>;
+```
 
 ---
 

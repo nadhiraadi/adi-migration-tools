@@ -4,6 +4,7 @@ from .postgres import PostgresSource
 from .clickhouse_oss import ClickHouseOssSource
 from .bigquery import BigQuerySource
 from .databricks import DatabricksSource
+from .oracle import OracleSource
 
 __all__ = [
     "Source",
@@ -12,4 +13,5 @@ __all__ = [
     "ClickHouseOssSource",
     "BigQuerySource",
     "DatabricksSource",
+    "OracleSource",
 ]

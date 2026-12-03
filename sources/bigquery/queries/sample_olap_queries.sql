@@ -1,4 +1,4 @@
--- Sample OLAP queries for the BigQuery migration_demo workload.
+-- Sample OLAP queries for the BigQuery tpch workload.
 -- Mix of classic TPC-H analytical patterns plus queries that hit the
 -- BigQuery-specific augmentations (STRUCT, TIMESTAMP, MV, ARRAY<STRUCT>).
 --
@@ -13,7 +13,7 @@ SELECT
     o_orderpriority,
     order_count,
     daily_revenue
-FROM `${BIGQUERY_PROJECT}.migration_demo.daily_order_summary`
+FROM `${BIGQUERY_PROJECT}.tpch.daily_order_summary`
 WHERE order_day BETWEEN '1995-01-01' AND '1995-12-31'
 ORDER BY order_day, o_orderpriority;
 
@@ -26,9 +26,9 @@ SELECT
     n.n_name                              AS nation,
     COUNT(o.o_orderkey)                   AS order_count,
     SUM(o.o_totalprice)                   AS lifetime_revenue
-FROM `${BIGQUERY_PROJECT}.migration_demo.orders`   o
-JOIN `${BIGQUERY_PROJECT}.migration_demo.customer` c  ON o.o_custkey = c.c_custkey
-JOIN `${BIGQUERY_PROJECT}.migration_demo.nation`   n  ON c.c_nationkey = n.n_nationkey
+FROM `${BIGQUERY_PROJECT}.tpch.orders`   o
+JOIN `${BIGQUERY_PROJECT}.tpch.customer` c  ON o.o_custkey = c.c_custkey
+JOIN `${BIGQUERY_PROJECT}.tpch.nation`   n  ON c.c_nationkey = n.n_nationkey
 WHERE o.o_orderstatus = 'F'
 GROUP BY c.c_custkey, c.c_name, n.n_name
 ORDER BY lifetime_revenue DESC
@@ -43,7 +43,7 @@ SELECT
     order_metadata.customer_segment,
     COUNT(*)            AS order_count,
     SUM(o_totalprice)   AS revenue
-FROM `${BIGQUERY_PROJECT}.migration_demo.orders`
+FROM `${BIGQUERY_PROJECT}.tpch.orders`
 WHERE o_orderdate >= '1995-01-01'
   AND o_orderdate <  '1996-01-01'
 GROUP BY order_metadata.payment_method, order_metadata.customer_segment
@@ -59,7 +59,7 @@ SELECT
             delivery_at,
             TIMESTAMP(FORMAT_DATE('%Y-%m-%d 00:00:00', l_shipdate), 'UTC'),
             HOUR))                                        AS avg_delivery_hours
-FROM `${BIGQUERY_PROJECT}.migration_demo.lineitem`
+FROM `${BIGQUERY_PROJECT}.tpch.lineitem`
 WHERE l_shipdate >= '1995-01-01'
   AND l_shipdate <  '1995-04-01'
 GROUP BY l_shipmode
@@ -72,8 +72,8 @@ SELECT
     p.p_type,
     SUM(l.l_extendedprice * (1 - l.l_discount))  AS net_revenue,
     SUM(l.l_quantity)                            AS qty_sold
-FROM `${BIGQUERY_PROJECT}.migration_demo.lineitem` l
-JOIN `${BIGQUERY_PROJECT}.migration_demo.part`     p  ON l.l_partkey = p.p_partkey
+FROM `${BIGQUERY_PROJECT}.tpch.lineitem` l
+JOIN `${BIGQUERY_PROJECT}.tpch.part`     p  ON l.l_partkey = p.p_partkey
 WHERE l.l_shipdate BETWEEN '1995-01-01' AND '1995-12-31'
 GROUP BY p.p_brand, p.p_type
 ORDER BY net_revenue DESC
@@ -86,7 +86,7 @@ SELECT
     address.country,
     COUNT(DISTINCT c.c_custkey)  AS customers,
     COUNT(*)                     AS total_addresses
-FROM `${BIGQUERY_PROJECT}.migration_demo.customer` c,
+FROM `${BIGQUERY_PROJECT}.tpch.customer` c,
 UNNEST(c.contact_addresses) address
 GROUP BY address.country
 ORDER BY customers DESC;

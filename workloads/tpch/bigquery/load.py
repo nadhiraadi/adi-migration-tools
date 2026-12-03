@@ -17,7 +17,7 @@ Usage:
 
 Environment:
     BIGQUERY_PROJECT   required — GCP project ID
-    BIGQUERY_DATASET   default: migration_demo
+    BIGQUERY_DATASET   default: tpch
     BIGQUERY_LOCATION  default: US
     GOOGLE_APPLICATION_CREDENTIALS  required — path to service-account JSON
                                     with BigQuery Data Editor + Job User
@@ -227,7 +227,7 @@ def apply_augmentations(client: bigquery.Client, project: str, dataset: str) -> 
 
 def main() -> int:
     project = require_env("BIGQUERY_PROJECT")
-    dataset_id = os.environ.get("BIGQUERY_DATASET", "migration_demo")
+    dataset_id = os.environ.get("BIGQUERY_DATASET", "tpch")
     location = os.environ.get("BIGQUERY_LOCATION", "US")
 
     if not DATA_DIR.exists() or not (DATA_DIR / "lineitem.tbl").exists():

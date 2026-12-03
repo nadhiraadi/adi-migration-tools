@@ -129,7 +129,7 @@ function eventToMilestone(ev: RunEvent): DesignMilestone | null {
         t: fmtHHMM(ev.ts),
         tag: "start",
         k: "info",
-        msg: `Run started · ${(ev.payload as any).source_type ?? ""} → ${(ev.payload as any).target_database ?? ""}`,
+        msg: `Run started: ${(ev.payload as any).source_type ?? ""} → ${(ev.payload as any).target_database ?? ""}`,
       };
     case "table_done": {
       const p = ev.payload as any;
@@ -141,14 +141,14 @@ function eventToMilestone(ev: RunEvent): DesignMilestone | null {
             : null;
       const extra =
         stageLabel && p.total_bytes
-          ? ` · ${fmtBytes(p.total_bytes)} via ${stageLabel}`
+          ? `, ${fmtBytes(p.total_bytes)} via ${stageLabel}`
           : "";
       return {
         id: ev.id,
         t: fmtHHMM(ev.ts),
         tag: "done",
         k: "done",
-        msg: `${p.table} complete · ${Number(p.total_rows ?? 0).toLocaleString()} rows${extra}`,
+        msg: `${p.table} finished, ${Number(p.total_rows ?? 0).toLocaleString()} rows${extra}`,
       };
     }
     case "phase_started": {
@@ -158,22 +158,22 @@ function eventToMilestone(ev: RunEvent): DesignMilestone | null {
         case "unloading":
           return {
             id: ev.id, t: fmtHHMM(ev.ts), tag: "unload", k: "start",
-            msg: `${table} · unloading to S3`,
+            msg: `${table}: unloading to S3`,
           };
         case "staged":
           return {
             id: ev.id, t: fmtHHMM(ev.ts), tag: "staged", k: "done",
-            msg: `${table} · staged${p.total_bytes ? ` (${fmtBytes(p.total_bytes)}` : ""}${p.file_count ? `, ${p.file_count} files)` : p.total_bytes ? ")" : ""}`,
+            msg: `${table}: staged${p.total_bytes ? ` (${fmtBytes(p.total_bytes)}` : ""}${p.file_count ? `, ${p.file_count} files)` : p.total_bytes ? ")" : ""}`,
           };
         case "loading":
           return {
             id: ev.id, t: fmtHHMM(ev.ts), tag: "load", k: "start",
-            msg: `${table} · loading from S3`,
+            msg: `${table}: loading from S3`,
           };
         case "validating":
           return {
             id: ev.id, t: fmtHHMM(ev.ts), tag: "verify", k: "info",
-            msg: `${table} · validating row counts`,
+            msg: `${table}: checking row counts`,
           };
       }
       return null;
@@ -186,14 +186,14 @@ function eventToMilestone(ev: RunEvent): DesignMilestone | null {
       return { id: ev.id, t: fmtHHMM(ev.ts), tag: "fail", k: "fail", msg: "Cancelled" };
     case "failed": {
       const err = (ev.payload as any).error;
-      return { id: ev.id, t: fmtHHMM(ev.ts), tag: "fail", k: "fail", msg: err ? `Failed · ${err}` : "Failed" };
+      return { id: ev.id, t: fmtHHMM(ev.ts), tag: "fail", k: "fail", msg: err ? `Failed: ${err}` : "Failed" };
     }
     case "done":
       return { id: ev.id, t: fmtHHMM(ev.ts), tag: "done", k: "done", msg: "Run finished" };
     case "step_validated":
-      return { id: ev.id, t: fmtHHMM(ev.ts), tag: "info", k: "info", msg: "Step 3 (validate) acknowledged by agent" };
+      return { id: ev.id, t: fmtHHMM(ev.ts), tag: "info", k: "info", msg: "Validation finished" };
     case "step_benchmarked":
-      return { id: ev.id, t: fmtHHMM(ev.ts), tag: "info", k: "info", msg: "Step 4 (benchmark) acknowledged by agent" };
+      return { id: ev.id, t: fmtHHMM(ev.ts), tag: "info", k: "info", msg: "Benchmark finished" };
     default:
       // batch_done, bytes_progress, log are intentionally skipped.
       return null;

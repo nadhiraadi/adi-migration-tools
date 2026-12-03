@@ -1,6 +1,6 @@
 {
   "label": "BigQuery",
   "default_database_env": "BIGQUERY_DATASET",
-  "default_database_fallback": "migration_demo",
+  "default_database_fallback": "tpch",
   "agent_name": "BigQuery → ClickHouse Cloud"
 }

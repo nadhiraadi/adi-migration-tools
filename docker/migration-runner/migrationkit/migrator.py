@@ -528,7 +528,7 @@ class Migrator:
             "strategy": "s3_stage",
             "duration_seconds": total_seconds,
         })
-        self._log(f"✓ {plan.name}: done ({load.rows_done} rows · {_fmt_bytes(unload.total_bytes)} · {total_seconds}s)")
+        self._log(f"✓ {plan.name}: done ({load.rows_done} rows, {_fmt_bytes(unload.total_bytes)}, {total_seconds}s)")
 
     # ── GCS staging path (mirrors S3) ────────────────────────────────
 
@@ -658,7 +658,7 @@ class Migrator:
             "strategy": "gcs_stage",
             "duration_seconds": total_seconds,
         })
-        self._log(f"✓ {plan.name}: done ({load.rows_done} rows · {_fmt_bytes(unload.total_bytes)} · {total_seconds}s)")
+        self._log(f"✓ {plan.name}: done ({load.rows_done} rows, {_fmt_bytes(unload.total_bytes)}, {total_seconds}s)")
 
     def _enter_phase(
         self,

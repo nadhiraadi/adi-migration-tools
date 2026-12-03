@@ -26,10 +26,21 @@ from contextlib import contextmanager
 from typing import Any
 
 from mcp.server.fastmcp import FastMCP
+from mcp.server.transport_security import TransportSecuritySettings
 
 from sql_guard import SqlNotAllowed, guard
 
-mcp = FastMCP("databricks-source")
+# Host must be set at construction: FastMCP enables DNS-rebinding protection
+# for its default 127.0.0.1 host, and LibreChat calls us as `databricks-mcp`
+# (HTTP 421 otherwise). Keep the protection, allow the in-network names.
+mcp = FastMCP(
+    "databricks-source",
+    host="0.0.0.0",
+    port=int(os.environ.get("MCP_PORT", "8000")),
+    transport_security=TransportSecuritySettings(
+        allowed_hosts=["databricks-mcp:*", "localhost:*", "127.0.0.1:*"],
+    ),
+)
 
 
 def _host() -> str:
@@ -188,6 +199,4 @@ def run_select_query(sql: str, max_rows: int = 200) -> list[dict[str, Any]]:
 
 
 if __name__ == "__main__":
-    mcp.settings.host = "0.0.0.0"
-    mcp.settings.port = int(os.environ.get("MCP_PORT", "8000"))
     mcp.run(transport="sse")

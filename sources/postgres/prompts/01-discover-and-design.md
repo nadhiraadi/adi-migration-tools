@@ -32,7 +32,7 @@ choices on the target.
 
 Use the `clickhousectl` MCP to:
 
-1. Create the target database (suggested default `migration_demo`;
+1. Create the target database (suggested default `postgres_ecommerce`;
    confirm with the partner first).
 2. Issue `CREATE TABLE` statements for every source table. Follow the
    ClickHouse Cloud best-practice rules attached to **clickhousectl**

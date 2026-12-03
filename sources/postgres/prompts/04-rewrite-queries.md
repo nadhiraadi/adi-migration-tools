@@ -47,6 +47,20 @@ Don't run anything here — step 5's `Benchmarker` runs every rewritten
 query against the target as part of the timing comparison and surfaces
 parse / runtime errors in the dashboard's **Benchmark** tab.
 
+## Save each rewrite as a view
+
+After a rewrite runs successfully, also save it in the target database
+so the partner can open it in the ClickHouse Cloud console (Tables list):
+
+```sql
+CREATE OR REPLACE VIEW <target_db>.q<N>_<short_snake_name> AS <rewritten query>
+```
+
+Number them in source order (`q1_revenue_by_shipdate`, `q2_top_customers`,
+…). Drop a trailing `ORDER BY … LIMIT` only if ClickHouse rejects it in a
+view; otherwise keep the query exactly as benchmarked. Don't save queries
+that only read another view.
+
 ## When you're done
 
 Tell the partner:

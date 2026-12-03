@@ -56,6 +56,9 @@ services:
       CLICKHOUSE_ALLOW_WRITE_ACCESS: "true"
       CLICKHOUSE_MCP_SERVER_TRANSPORT: sse
       CLICKHOUSE_MCP_BIND_HOST: "0.0.0.0"
+      # Required by mcp-clickhouse for wildcard binds: the Host headers
+      # it answers to (LibreChat by service name, healthcheck on localhost).
+      CLICKHOUSE_MCP_ALLOWED_HOSTS: "clickhouse-oss-mcp:*,localhost:*,127.0.0.1:*"
       CLICKHOUSE_MCP_BIND_PORT: "8000"
       CLICKHOUSE_MCP_AUTH_DISABLED: "true"
     ports:
@@ -113,6 +116,9 @@ services:
       CLICKHOUSE_ALLOW_WRITE_ACCESS: "true"
       CLICKHOUSE_MCP_SERVER_TRANSPORT: sse
       CLICKHOUSE_MCP_BIND_HOST: "0.0.0.0"
+      # Required by mcp-clickhouse for wildcard binds: the Host headers
+      # it answers to (LibreChat by service name, healthcheck on localhost).
+      CLICKHOUSE_MCP_ALLOWED_HOSTS: "clickhousectl-mcp:*,localhost:*,127.0.0.1:*"
       CLICKHOUSE_MCP_BIND_PORT: "8000"
       CLICKHOUSE_MCP_AUTH_DISABLED: "true"
     ports:
@@ -263,6 +269,52 @@ services:
     networks:
       - playground-net
 
+  # ── Oracle (Source Database + MCP) ──────────────────────────
+  # Profile-gated: Oracle Free is ~2 GB RAM. `make up-oracle` / `make up-demo`.
+  # Seeds the TPCH schema from sources/oracle/docker/init on first start
+  # (~3 min); watch with `docker compose logs oracle -f` for
+  # "DATABASE IS READY TO USE!".
+  oracle:
+    profiles: ["oracle"]
+    image: gvenzl/oracle-free:23-slim-faststart
+    environment:
+      ORACLE_PASSWORD: ${ORACLE_SYS_PASSWORD:-playground}
+    ports:
+      - "1521:1521"
+    volumes:
+      - ./sources/oracle/docker/init:/container-entrypoint-initdb.d:ro
+      - oracle-data:/opt/oracle/oradata
+    healthcheck:
+      test: ["CMD", "healthcheck.sh"]
+      interval: 10s
+      timeout: 5s
+      retries: 60
+      start_period: 30s
+    networks:
+      - playground-net
+
+  oracle-mcp:
+    profiles: ["oracle"]
+    build: ./docker/oracle-mcp
+    environment:
+      ORACLE_HOST: ${ORACLE_HOST:-oracle}
+      ORACLE_PORT: ${ORACLE_PORT:-1521}
+      ORACLE_SERVICE: ${ORACLE_SERVICE:-FREEPDB1}
+      ORACLE_USER: ${ORACLE_USER:-tpch}
+      ORACLE_PASSWORD: ${ORACLE_PASSWORD:-playground}
+    ports:
+      - "8009:8000"
+    # Connection to Oracle is lazy (per tool call), so this only proves the
+    # SSE transport is up — same as databricks-mcp.
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request, sys; sys.exit(0 if urllib.request.urlopen('http://localhost:8000/sse', timeout=2).status == 200 else 1)"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 10s
+    networks:
+      - playground-net
+
   # ── Migration Runner ────────────────────────────────────────
   # Executes Python migration scripts in-chat (via run_python MCP tool)
   # so the agent can drive end-to-end migrations without asking the
@@ -272,6 +324,9 @@ services:
     env_file: .env
     environment:
       MIGRATIONKIT_API_PORT: "8001"
+      # clickhouse-connect converts naive datetimes using the process's local
+      # zone; pin UTC so source timestamps land in ClickHouse unshifted.
+      TZ: UTC
       MIGRATIONKIT_SOURCES_DIR: "/sources"
       # CH_OSS_HOST / POSTGRES_HOST: NOT overridden here. The Python
       # connector defaults to the Docker service name when the env var
@@ -477,6 +532,7 @@ services:
           "bigquery|BigQuery → ClickHouse Cloud|BIGQUERY"
           "databricks|Databricks → ClickHouse Cloud|DATABRICKS"
           "clickhouse-oss|ClickHouse OSS → ClickHouse Cloud|CLICKHOUSE_OSS"
+          "oracle|Oracle → ClickHouse Cloud|ORACLE"
         )
         SHARED_MCPS=(clickhousectl clickhouse-docs migration-runner)
 
@@ -488,6 +544,7 @@ services:
           [snowflake]=snowflake
           [bigquery]=bigquery
           [databricks]=databricks
+          [oracle]=oracle
         )
         NORM_PROFILES=",$$(echo "$${ACTIVE_PROFILES:-}" | tr ' ' ',' | tr -s ','),"
 
@@ -586,6 +643,7 @@ volumes:
   ch-oss-data:
   mongo-data:
   migration-workspace:
+  oracle-data:
 
 networks:
   playground-net:

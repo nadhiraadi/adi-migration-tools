@@ -5,7 +5,7 @@ project (or a fresh one) and writes the service-account key the
 `bigquery-source` MCP container needs.
 
 Creates:
-- BigQuery dataset (default `migration_demo`, location `US`)
+- BigQuery dataset (default `tpch`, location `US`)
 - Service account `migration-demo-sa@<project>.iam.gserviceaccount.com`
   with `roles/bigquery.dataEditor` + `roles/bigquery.jobUser` on the
   project
